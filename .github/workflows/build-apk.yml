@@ -29,14 +29,23 @@ jobs:
 
       - name: Compilar APK
         run: |
-          if [ -f "settings.gradle" ]; then
-            PROJECT_DIR="."
-          elif [ -f "los-juegos-de-leo-android-tv/settings.gradle" ]; then
-            PROJECT_DIR="los-juegos-de-leo-android-tv"
-          else
-            echo "Error: no se encontró settings.gradle en la raíz ni en los-juegos-de-leo-android-tv/"
+          if ! find . -maxdepth 3 -name "settings.gradle" | grep -q .; then
+            ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Descomprimiendo $ZIP_FILE..."
+              unzip -o "$ZIP_FILE" -d _extracted
+            fi
+          fi
+
+          SETTINGS_PATH=$(find . -maxdepth 4 -name "settings.gradle" | head -n 1)
+          if [ -z "$SETTINGS_PATH" ]; then
+            echo "Error: no se encontró settings.gradle ni un .zip del proyecto."
+            ls -la
             exit 1
           fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS_PATH")
+          echo "Compilando proyecto en: $PROJECT_DIR"
           cd "$PROJECT_DIR"
           gradle assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/LosJuegosDeLeo.apk"
