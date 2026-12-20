@@ -28,6 +28,8 @@ jobs:
           gradle-version: '8.7'
 
       - name: Compilar APK
+        env:
+          LEO_KEYSTORE_BASE64: ${{ secrets.LEO_KEYSTORE_BASE64 }}
         run: |
           if ! find . -maxdepth 3 -name "settings.gradle" | grep -q .; then
             ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
@@ -45,6 +47,11 @@ jobs:
           fi
 
           PROJECT_DIR=$(dirname "$SETTINGS_PATH")
+          if [ -n "$LEO_KEYSTORE_BASE64" ]; then
+            echo "Aplicando llave de firma fija..."
+            printf '%s' "$LEO_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$PROJECT_DIR/app/leo-fixed.keystore"
+          fi
+
           echo "Compilando proyecto en: $PROJECT_DIR"
           cd "$PROJECT_DIR"
           gradle assembleDebug --no-daemon
